@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.4.0](https://github.com/NooHee/Clippo/compare/v0.3.0...v0.4.0) (2026-11-28)
+
+
+### Features
+
+* warn when Accessibility access is missing ([#29](https://github.com/NooHee/Clippo/issues/29)) ([5be3fe9](https://github.com/NooHee/Clippo/commit/5be3fe9c6055d837045a7bb634e45c67ba3b14e3))
+
+
+### Bug Fixes
+
+* keep auto-paste working across updates ([#25](https://github.com/NooHee/Clippo/issues/25)) ([1b0b744](https://github.com/NooHee/Clippo/commit/1b0b744c3d5997a76236e71e0314a1e46ed8d45b))
+* **security:** harden navigation, skip passwords, flip fuses, upgrade Electron ([#31](https://github.com/NooHee/Clippo/issues/31)) ([fc46c95](https://github.com/NooHee/Clippo/commit/fc46c9554de5cf56d88cbca9f3e6e30ff973842b))
+
+
+### Performance
+
+* **paste:** keep a warm osascript helper for Cmd+V ([#34](https://github.com/NooHee/Clippo/issues/34)) ([144ce10](https://github.com/NooHee/Clippo/commit/144ce107865b147d4eb472f2602f3e4dde524acc))
+* send previews over IPC, serve thumbnails by URL, detect copies from the change counter ([#33](https://github.com/NooHee/Clippo/issues/33)) ([4b8e58f](https://github.com/NooHee/Clippo/commit/4b8e58fa3ba1f7ab13059a721e1e3cc7c2d5ec31))
+
 ## [0.3.0](https://github.com/NooHee/Clippo/compare/v0.2.1...v0.3.0) (2026-11-13)
 
 
