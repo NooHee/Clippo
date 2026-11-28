@@ -12,6 +12,7 @@ import { PopupWindow } from './windows/popupWindow';
 import { TooltipWindow } from './windows/tooltipWindow';
 import { ElectronAppActivation } from './paste/appActivation';
 import { PasteService } from './paste/pasteService';
+import { pasteThroughWarmHelper, WarmPasteKeystroke } from './paste/warmPasteKeystroke';
 import { AccessibilityGuard } from './paste/accessibilityNotice';
 import { AccessibilityMonitor, nodeScheduler, type Cancel } from './permissions/accessibilityMonitor';
 import { describeTray, type TrayActions } from './tray/trayMenu';
@@ -115,10 +116,14 @@ function bootstrap(): void {
     onNewEntry: (entry) => popup.browserWindow.webContents.send(IPC.CLIPBOARD_UPDATED, entry),
   });
 
+  // Started now so the first paste does not wait for osascript to boot.
+  const warmPaste = isMac ? new WarmPasteKeystroke() : null;
+  warmPaste?.start();
+
   const paste = new PasteService({
     hidePopup: () => popup.hide(),
     activation,
-    sendPasteKeystroke: () => sendPasteKeystroke(),
+    sendPasteKeystroke: () => pasteThroughWarmHelper(warmPaste, () => sendPasteKeystroke()),
     isAutoPasteSupported: isMac,
     hasAccessibilityPermission: () => accessibility.refresh() === 'granted',
     onAccessibilityMissing: () => accessibilityGuard.explain(),
@@ -179,6 +184,7 @@ function bootstrap(): void {
   app.on('will-quit', () => {
     globalShortcut.unregisterAll();
     watcher.stop();
+    warmPaste?.stop();
     accessibility.stop();
     // Debounced writes may still be pending; the event loop will not run again after this.
     [settingsStore, historyStore, groupStore].forEach((store) => {
