@@ -255,6 +255,39 @@ Key decisions (`src/main/paste/`):
 | Non-activating panel (`type: 'panel'`, like Spotlight): Clippo never steals activation, so no handback is needed | Best possible UX, but Electron's panel support had keyboard and focus issues around this Electron version. Worth revisiting after an Electron upgrade. |
 | Native module posting a `CGEvent` for Cmd+V | Only needs Accessibility. Clippo now gets the same result without a native build step by posting the `CGEvent` from a JavaScript for Automation script (see Part 3). |
 
+### A warm Cmd+V helper
+
+The app switch itself is detected instantly: Clippo listens for `did-resign-active`, which maps
+to the macOS notification sent the moment it stops being the active app, so nothing polls. Once
+macOS confirms the switch, Clippo waits a fixed 50 ms for the previous app to restore its caret,
+then sends Cmd+V.
+
+Sending the keystroke used to be the slowest step. Each paste spawned a new `osascript`
+process, which has to start the JavaScript for Automation runtime and bridge CoreGraphics before
+it can post the event. That typically costs 100 to 250 ms on a Mac, paid on every click.
+
+`WarmPasteKeystroke` (`src/main/paste/warmPasteKeystroke.ts`) starts one `osascript` process at
+launch and keeps it waiting on stdin. A paste writes `paste\n`; the script posts Cmd+V and answers
+`ok`. The startup cost is paid once, before the user ever clicks.
+
+Rules that keep it safe:
+
+- **Fallback.** If the helper is not running (it crashed, or `osascript` could not start),
+  Clippo uses the previous one-shot `osascript` call, so pasting never breaks.
+- **No double paste.** If the helper does not answer within 1 s, Clippo does not retry: the event
+  may already have been posted, and a retry could paste twice. The entry stays on the clipboard
+  and the helper is restarted for the next paste.
+- **No orphan process.** When Clippo exits, the helper's stdin closes, `availableData` returns
+  empty data and the script ends.
+- **No crash on a dead pipe.** A write to a helper that just died emits `EPIPE` on stdin; that
+  error is handled and treated as "helper unavailable".
+- **Same permission.** The helper posts the same `CGEvent` as before, from a child process of
+  Clippo, so it still needs only Accessibility.
+
+Unit tests drive it with a fake child process: reuse across pastes, timeout without retry and
+restart, exit before answering, `EPIPE`, spawn failure, stop. The time saved can only be measured
+on a Mac: compare the `[perf] paste` timing line with `CLIPPO_PERF=1` before and after.
+
 ### Permissions
 
 Sending a keystroke requires **Accessibility** permission (System Settings, Privacy and Security,
@@ -404,7 +437,9 @@ Keystroke synthesis and focus handback need a real macOS session with Accessibil
 3. Same in a browser text field and in a terminal.
 4. Press the hotkey, then Esc: the caret is back in the previous field.
 5. Revoke Accessibility, click an entry: the popup closes and Cmd+V by hand pastes it.
-6. `CLIPPO_PERF=1 open -a Clippo` (or `CLIPPO_PERF=1 npm start`) and watch the `[perf]` lines.
+6. Activity Monitor shows one long lived `osascript` (the warm paste helper). Kill it and click an
+   entry: it still pastes (one-shot fallback), and the next paste uses a new helper.
+7. `CLIPPO_PERF=1 open -a Clippo` (or `CLIPPO_PERF=1 npm start`) and watch the `[perf]` lines.
 
 ---
 
