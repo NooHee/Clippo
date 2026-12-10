@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "The popup only needs events; every Clippo command is an app command checked in Rust.",
+  "windows": ["popup"],
+  "permissions": ["core:event:default"]
+}

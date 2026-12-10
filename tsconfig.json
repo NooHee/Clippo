@@ -13,6 +13,6 @@
     "jsx": "react-jsx",
     "strict": true
   },
-  "include": ["src/renderer/**/*", "src/shared/**/*"],
+  "include": ["src/renderer/**/*", "src/shared/**/*", "src/tauri-web/**/*"],
   "exclude": ["node_modules"]
 }
